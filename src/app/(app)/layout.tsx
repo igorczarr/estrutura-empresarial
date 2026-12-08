@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { auth } from "@clerk/nextjs/server";
 import { clientManifest } from "@/client";
 import { resolveAuthContext } from "@/core/auth/context";
 import { CORE_VERSION } from "@/core/config/env";
@@ -12,6 +13,7 @@ export default async function ProtectedAppLayout({
 }: Readonly<{
   children: ReactNode;
 }>) {
+  await auth.protect();
   const ctx = await resolveAuthContext();
   const navItems = getVisibleNavItems(ctx.plan, ctx.role, ctx.extraModules);
 

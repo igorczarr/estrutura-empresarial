@@ -180,7 +180,8 @@ export interface NavItemDefinition {
     | "file-input"
     | "users"
     | "bar-chart-3"
-    | "sliders";
+    | "sliders"
+    | "folder-open";
   module: ModuleKey;
   permission: PermissionKey;
   phaseBadge?: string;
@@ -200,7 +201,6 @@ export const NAV_ITEMS: readonly NavItemDefinition[] = [
     icon: "kanban",
     module: "crm_basic",
     permission: "crm:read",
-    phaseBadge: "F2",
   },
   {
     href: "/operacao",
@@ -208,7 +208,6 @@ export const NAV_ITEMS: readonly NavItemDefinition[] = [
     icon: "briefcase",
     module: "tasks_basic",
     permission: "tasks:read_assigned",
-    phaseBadge: "F2",
   },
   {
     href: "/financeiro",
@@ -216,7 +215,6 @@ export const NAV_ITEMS: readonly NavItemDefinition[] = [
     icon: "wallet",
     module: "finance_basic",
     permission: "finance:read",
-    phaseBadge: "F2",
   },
   {
     href: "/formularios",
@@ -224,7 +222,6 @@ export const NAV_ITEMS: readonly NavItemDefinition[] = [
     icon: "file-input",
     module: "forms",
     permission: "forms:read",
-    phaseBadge: "F2",
   },
   {
     href: "/equipe",
@@ -232,7 +229,6 @@ export const NAV_ITEMS: readonly NavItemDefinition[] = [
     icon: "users",
     module: "team",
     permission: "team:read",
-    phaseBadge: "F3",
   },
   {
     href: "/relatorios",
@@ -240,7 +236,13 @@ export const NAV_ITEMS: readonly NavItemDefinition[] = [
     icon: "bar-chart-3",
     module: "reports",
     permission: "reports:read",
-    phaseBadge: "F3",
+  },
+  {
+    href: "/portal",
+    label: "Portal do Cliente",
+    icon: "folder-open",
+    module: "client_portal",
+    permission: "portal:read",
   },
   {
     href: "/configuracoes",
@@ -248,7 +250,6 @@ export const NAV_ITEMS: readonly NavItemDefinition[] = [
     icon: "sliders",
     module: "dashboard",
     permission: "settings:manage",
-    phaseBadge: "F2",
   },
 ];
 

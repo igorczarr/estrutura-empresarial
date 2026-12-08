@@ -1,14 +1,14 @@
 import { BrandConfigSchema, type BrandConfig } from "@/core/config/theme";
 
 export const brandConfig: BrandConfig = BrandConfigSchema.parse({
-  clientSlug: "norte-studio",
-  commercialName: "Norte Studio",
-  legalName: "Norte Studio Servicos e Estrategia Ltda.",
+  clientSlug: "estrutura-empresarial",
+  commercialName: "Estrutura Empresarial",
+  legalName: "Estrutura Empresarial Servicos e Estrategia Ltda.",
   tagline: "Operacao organizada, entregas previsiveis e controle financeiro em um unico ambiente.",
   faviconUrl: "/favicon.ico",
-  supportEmail: "operacao@nortestudio.com.br",
+  supportEmail: "operacao@estruturaempresarial.com.br",
   emailFooter:
-    "Enviado pela plataforma Norte Studio · Estrutura Empresarial.",
+    "Enviado pela plataforma Estrutura Empresarial.",
   palette: {
     canvas: "#F8F9FB",
     surface: "#FFFFFF",

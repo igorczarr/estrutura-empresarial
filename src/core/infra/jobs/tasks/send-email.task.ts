@@ -40,7 +40,10 @@ export const sendEmailTask = task({
 
     if (payload.idempotencyKey) {
       await prisma.automationExecutionLog.updateMany({
-        where: { idempotencyKey: payload.idempotencyKey },
+        where: {
+          idempotencyKey: payload.idempotencyKey,
+          organizationId: payload.organizationId,
+        },
         data: {
           status: result.status === "SENT" ? "SUCCEEDED" : "FAILED",
           executedAt: new Date(),

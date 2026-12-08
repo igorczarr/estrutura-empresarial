@@ -14,7 +14,7 @@ export default function SignUpPage() {
           Criacao de conta empresarial
         </p>
       </div>
-      <SignUp />
+      <SignUp fallbackRedirectUrl="/dashboard" />
     </main>
   );
 }

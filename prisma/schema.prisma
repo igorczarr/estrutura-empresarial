@@ -146,7 +146,7 @@ model Organization {
 model User {
   id          String   @id @default(cuid())
   clerkUserId String   @unique
-  email       String   @unique
+  email       String
   name        String
   avatarUrl   String?
   createdAt   DateTime @default(now())
@@ -162,12 +162,15 @@ model User {
   activities           ActivityLog[]          @relation("ActivityActor")
   financialTransactions FinancialTransaction[] @relation("TransactionCreator")
   auditLogs            AuditLog[]             @relation("AuditActor")
+
+  @@index([email])
 }
 
 model Membership {
   id             String     @id @default(cuid())
   organizationId String
   userId         String
+  clientId       String?
   role           MemberRole @default(COLLABORATOR)
   isActive       Boolean    @default(true)
   createdAt      DateTime   @default(now())
@@ -175,9 +178,11 @@ model Membership {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client       Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
 
   @@unique([organizationId, userId])
   @@index([organizationId])
+  @@index([organizationId, clientId])
   @@index([userId])
 }
 
@@ -308,12 +313,13 @@ model Client {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  originLeads    Lead[]        @relation("LeadConvertedClient")
-  opportunities  Opportunity[]
-  projects       Project[]
-  contracts      Contract[]
-  activities     ActivityLog[]
+  organization      Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  originLeads       Lead[]        @relation("LeadConvertedClient")
+  opportunities     Opportunity[]
+  projects          Project[]
+  contracts         Contract[]
+  activities        ActivityLog[]
+  portalMemberships Membership[]
 
   @@index([organizationId, isActive])
 }

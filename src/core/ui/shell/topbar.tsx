@@ -38,7 +38,7 @@ export function Topbar({
             },
           }}
         />
-        <UserButton afterSignOutUrl="/links" />
+        <UserButton />
       </div>
     </header>
   );

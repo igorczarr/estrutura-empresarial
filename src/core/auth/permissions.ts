@@ -33,7 +33,8 @@ export type PermissionKey =
   | "files:read"
   | "audit:read"
   | "data:export"
-  | "portal:read";
+  | "portal:read"
+  | "portal:write";
 
 export const ROLE_PERMISSIONS: Record<MemberRole, readonly PermissionKey[]> = {
   OWNER: [
@@ -135,7 +136,7 @@ export const ROLE_PERMISSIONS: Record<MemberRole, readonly PermissionKey[]> = {
     "files:upload",
     "files:read",
   ],
-  CLIENT_PORTAL: ["portal:read", "files:read"],
+  CLIENT_PORTAL: ["portal:read", "portal:write", "files:read"],
 } as const;
 
 export function hasPermission(role: MemberRole, permission: PermissionKey): boolean {

@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 
 export interface AuditLogInput {
   organizationId: string;
@@ -11,7 +11,11 @@ export interface AuditLogInput {
   metadata?: Record<string, unknown> | null;
 }
 
-type DbClient = Pick<PrismaClient, "auditLog"> | Prisma.TransactionClient;
+type DbClient = {
+  auditLog: {
+    create: (args: Prisma.AuditLogCreateArgs) => Promise<unknown>;
+  };
+};
 
 export async function recordAuditLog(
   db: DbClient,

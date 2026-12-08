@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { Webhook } from "svix";
+import { clientManifest } from "@/client";
 import { processClerkWebhookEvent, type ClerkWebhookEvent } from "@/core/auth/clerk-sync";
 import { getServerEnv } from "@/core/config/env";
 import { prisma } from "@/core/db/prisma";
@@ -27,7 +28,11 @@ export async function POST(request: Request): Promise<NextResponse> {
       "svix-signature": svixSignature,
     }) as ClerkWebhookEvent;
 
-    const result = await processClerkWebhookEvent(prisma, verified);
+    const result = await processClerkWebhookEvent(
+      prisma,
+      verified,
+      clientManifest.brand.clientSlug,
+    );
     logger.info("clerk_webhook_processed", result);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {

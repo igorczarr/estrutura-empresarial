@@ -22,7 +22,7 @@ export interface LinkpageConfig {
 
 export const linkpageConfig: LinkpageConfig = {
   badgeText: "Operacao estruturada · Agencia & Estudio",
-  headline: "Norte Studio",
+  headline: "Estrutura Empresarial",
   bio: "Estrategia, identidade e performance digital com gestao transparente de prazos, entregas e resultados.",
   locationLabel: "Atendimento nacional · Sao Paulo & Remoto",
   primaryCta: {

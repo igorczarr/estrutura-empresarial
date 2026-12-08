@@ -14,7 +14,10 @@ export async function dispatchDurableJob<TPayload extends Record<string, unknown
   getServerEnv();
 
   await prisma.automationExecutionLog.upsert({
-    where: { idempotencyKey: params.idempotencyKey },
+    where: {
+      idempotencyKey: params.idempotencyKey,
+      organizationId: params.organizationId,
+    },
     update: {},
     create: {
       organizationId: params.organizationId,

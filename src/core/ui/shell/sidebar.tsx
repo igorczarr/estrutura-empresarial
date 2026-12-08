@@ -6,6 +6,7 @@ import {
   BarChart3,
   Briefcase,
   FileInput,
+  FolderOpen,
   Kanban,
   LayoutDashboard,
   SlidersHorizontal,
@@ -24,6 +25,7 @@ const ICON_MAP = {
   users: Users,
   "bar-chart-3": BarChart3,
   sliders: SlidersHorizontal,
+  "folder-open": FolderOpen,
 } as const;
 
 export interface SidebarProps {

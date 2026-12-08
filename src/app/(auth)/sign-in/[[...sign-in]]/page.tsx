@@ -14,7 +14,7 @@ export default function SignInPage() {
           Acesso ao ambiente operacional
         </p>
       </div>
-      <SignIn />
+      <SignIn fallbackRedirectUrl="/dashboard" />
     </main>
   );
 }

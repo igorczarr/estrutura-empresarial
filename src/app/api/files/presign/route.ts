@@ -8,6 +8,7 @@ import {
   createPresignedDownloadUrl,
   createPresignedUploadUrl,
 } from "@/core/infra/storage/r2.adapter";
+import { assertFileDownloadAllowed } from "@/core/modules/portal/portal-file-guard";
 
 const PresignUploadSchema = z.object({
   mode: z.literal("upload"),
@@ -75,6 +76,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         if (!asset) {
           return null;
         }
+        await assertFileDownloadAllowed(ctx, asset);
         const downloadUrl = await createPresignedDownloadUrl({
           storageKey: asset.storageKey,
           organizationId: ctx.organizationId,

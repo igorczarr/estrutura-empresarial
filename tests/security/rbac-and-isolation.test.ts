@@ -16,6 +16,7 @@ function makeCtx(overrides: Partial<AuthContext> = {}): AuthContext {
     organizationName: "Empresa A",
     organizationSlug: "empresa-a",
     role: "OWNER",
+    clientId: null,
     plan: "management",
     quotas: PLAN_DEFAULT_QUOTAS.management,
     extraModules: [],

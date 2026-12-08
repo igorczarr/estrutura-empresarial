@@ -2,20 +2,26 @@
 <!-- Teto rigoroso: 40 linhas | Sobrescreva a cada handoff -->
 
 ## Foco Atual
-- Iniciar Fase 2 (Nucleo Essencial) sobre a fundacao white-label validada e migrada.
+- Validar fluxo vivo em `localhost:3000` (`OWNER` bootstrap, `/portal` e `/relatorios` com `CLIENT_PLAN_OVERRIDE=intelligence`), decidir versionamento de `.agents/skills/` e publicar commit/tag `v0.4.0`.
 
 ## Feito Nesta Sessao
-- Implementada a Fase 1 completa (`src/core/` vs `src/client/`, schema Prisma mestre, 3 presets de nicho, Clerk RBAC + Plan/Quota Guard, Resend, R2, Trigger.dev, Sentry, UI Executive Precision e CLIs).
-- Resolvido conflito da porta `5432` no Windows padronizando Docker PostgreSQL 16 na porta `5433`.
-- Aplicada migracao `20261208011816_init_master_schema` e executado `npm run db:seed` (`norte-studio` com preset `agency`).
-- Validado `npm run verify:fast` com exito total (3 arquivos / 15 testes Vitest + `next build`).
+- Hardening pre-producao: `escapeHtml` em `automation-runner.service.ts` e migracao dos triggers pos-transacao para `after()` (`schedule-after.ts`).
+- Bootstrap lazy verificado via Clerk Backend API (`clerk-bootstrap.ts` + `context.ts`): vincula `pending_clerk_<slug>` para `org:admin` -> `OWNER`, sincroniza membros/clientes e nunca reativa inativos.
+- Migracao aditiva `20261208050000_add_membership_client_id` aplicada em `localhost:5433` + convites `CLIENT_PORTAL` em `/crm` e `/equipe` fora da cota `users`.
+- Portal do Cliente (`/portal`, `/portal/projetos/[id]`, comentarios, aprovacao/revisao, faturas proprias) + fechamento de IDOR em `/api/files/presign` (`assertFileDownloadAllowed`).
+- BI Avancado (`advanced_bi`) integrado em `/relatorios` com graficos SVG nativos, deltas de periodo, MRR/ARR, forecast 30/60/90d, rentabilidade Cliente/Servico, SLA e CSV + 2 novas suites (`phase4-*`).
 
 ## Arquivos em Jogo
-- `prisma/schema.prisma`, `prisma/migrations/20261208011816_init_master_schema/migration.sql`, `docker-compose.yml`, `.env.example`
-- `src/core/config/plans.ts`, `src/core/auth/guard.ts`, `src/client/index.ts`, `scripts/verify-fast.mjs`
+- `prisma/schema.prisma`, `prisma/migrations/20261208050000_add_membership_client_id/migration.sql`
+- `src/core/auth/{clerk-bootstrap,clerk-role,clerk-sync,context,permissions}.ts`, `src/core/config/plans.ts`, `src/core/infra/jobs/schedule-after.ts`
+- `src/core/modules/{automations,team,portal,reports,analytics}/*`, `src/app/api/{files/presign,portal,reports/export,team/invitations}/*`
+- `src/core/ui/modules/{portal,reports,team,crm}/*`, `src/app/(app)/{portal,relatorios,equipe,crm,dashboard}/page.tsx`
+- `tests/unit/phase4-hardening-and-bi.test.ts`, `tests/security/phase4-portal-and-bootstrap.test.ts`
 
 ## Status de Verificacao
-- `npm run verify:fast` passou (exit 0): `verify:core`, `prisma:validate`, `tsc`, `eslint`, `vitest` (15/15) e `next build` verdes.
+- `node scripts/cli/verify-core-integrity.mjs`: **0 erros, 0 warnings** (100% `src/core/` <= 300 linhas).
+- `npm run verify:fast` e `verify.ps1` (`@release-audit`): **verdes** (Secret Scan, Prisma validate, typecheck, lint, test, `next build`).
+- `npx vitest run`: **12 arquivos / 45 testes aprovados**. `npx prisma migrate deploy`: aplicado em `localhost:5433`.
 
 ## Proximo Passo Atomico
-- Abrir chat limpo com `/plan /grill-me` para especificar e implementar a Fase 2: Formularios dinamicos (`/f/[slug]`) -> ingestao CRM, Leads/Clientes, CRM basico, Servicos/Tarefas, Financeiro basico em centavos e Dashboard v1.
+- Subir `npm run dev` com `CLIENT_PLAN_OVERRIDE=intelligence`, validar bootstrap + Portal do Cliente + BI Avancado em `localhost:3000` e publicar commit/tag `v0.4.0`.

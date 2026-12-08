@@ -1,7 +1,15 @@
-import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { recordAuditLog } from "@/core/audit/audit.service";
-import type { MemberRole } from "@/core/auth/permissions";
+import type { TenantGuardedPrismaClient } from "@/core/db/tenant-guard-extension";
+import {
+  extractPortalClientId,
+  mapClerkRoleToMemberRole,
+  resolveInitialMemberRole,
+} from "./clerk-role";
+
+export { mapClerkRoleToMemberRole, resolveInitialMemberRole };
+
+type SyncDbClient = TenantGuardedPrismaClient;
 
 const ClerkOrgPayloadSchema = z.object({
   id: z.string().min(1),
@@ -21,6 +29,7 @@ const ClerkUserPayloadSchema = z.object({
 
 const ClerkMembershipPayloadSchema = z.object({
   role: z.string().min(1),
+  public_metadata: z.record(z.unknown()).optional(),
   organization: z.object({
     id: z.string().min(1),
     name: z.string().optional(),
@@ -40,19 +49,6 @@ export interface ClerkWebhookEvent {
   data: unknown;
 }
 
-export function mapClerkRoleToMemberRole(clerkRole: string): MemberRole {
-  const normalized = clerkRole.toLowerCase();
-  if (normalized === "org:owner" || normalized === "owner") return "OWNER";
-  if (normalized === "org:admin" || normalized === "admin") return "ADMIN";
-  if (normalized === "org:commercial" || normalized === "commercial") return "COMMERCIAL";
-  if (normalized === "org:finance" || normalized === "finance") return "FINANCE";
-  if (normalized === "org:operations" || normalized === "operations") return "OPERATIONS";
-  if (normalized === "org:client_portal" || normalized === "client_portal") {
-    return "CLIENT_PORTAL";
-  }
-  return "COLLABORATOR";
-}
-
 function buildDisplayName(
   first?: string | null,
   last?: string | null,
@@ -62,20 +58,79 @@ function buildDisplayName(
   return full || fallback;
 }
 
+async function resolveOrgForWebhook(
+  db: SyncDbClient,
+  orgData: { id: string; name?: string; slug?: string },
+  expectedClientSlug?: string,
+) {
+  if (expectedClientSlug && orgData.slug && orgData.slug !== expectedClientSlug) {
+    return null;
+  }
+
+  const byClerkId = await db.organization.findUnique({
+    where: { clerkOrgId: orgData.id },
+  });
+  if (byClerkId) {
+    if (expectedClientSlug && byClerkId.slug !== expectedClientSlug) {
+      return null;
+    }
+    if (orgData.name) {
+      return db.organization.update({
+        where: { id: byClerkId.id },
+        data: { name: orgData.name },
+      });
+    }
+    return byClerkId;
+  }
+
+  if (expectedClientSlug) {
+    const seededPending = await db.organization.findFirst({
+      where: {
+        slug: expectedClientSlug,
+        clerkOrgId: `pending_clerk_${expectedClientSlug}`,
+      },
+    });
+    if (seededPending) {
+      return db.organization.update({
+        where: { id: seededPending.id },
+        data: {
+          clerkOrgId: orgData.id,
+          ...(orgData.name ? { name: orgData.name } : {}),
+        },
+      });
+    }
+
+    const existingSlug = await db.organization.findUnique({
+      where: { slug: expectedClientSlug },
+    });
+    if (existingSlug && existingSlug.clerkOrgId !== orgData.id) {
+      return null;
+    }
+  }
+
+  const slug = expectedClientSlug ?? orgData.slug ?? orgData.id.toLowerCase();
+  return db.organization.create({
+    data: {
+      clerkOrgId: orgData.id,
+      name: orgData.name ?? "Organizacao",
+      slug,
+    },
+  });
+}
+
 export async function processClerkWebhookEvent(
-  db: PrismaClient,
+  db: SyncDbClient,
   event: ClerkWebhookEvent,
+  expectedClientSlug?: string,
 ): Promise<{ handled: boolean; action: string }> {
   switch (event.type) {
     case "organization.created":
     case "organization.updated": {
       const data = ClerkOrgPayloadSchema.parse(event.data);
-      const slug = data.slug ?? data.id.toLowerCase();
-      const org = await db.organization.upsert({
-        where: { clerkOrgId: data.id },
-        update: { name: data.name, slug },
-        create: { clerkOrgId: data.id, name: data.name, slug },
-      });
+      const org = await resolveOrgForWebhook(db, data, expectedClientSlug);
+      if (!org) {
+        return { handled: false, action: "ignored_other_tenant" };
+      }
       await recordAuditLog(db, {
         organizationId: org.id,
         action: event.type,
@@ -107,15 +162,14 @@ export async function processClerkWebhookEvent(
     case "organizationMembership.created":
     case "organizationMembership.updated": {
       const data = ClerkMembershipPayloadSchema.parse(event.data);
-      const org = await db.organization.upsert({
-        where: { clerkOrgId: data.organization.id },
-        update: {},
-        create: {
-          clerkOrgId: data.organization.id,
-          name: data.organization.name ?? "Organizacao",
-          slug: data.organization.slug ?? data.organization.id.toLowerCase(),
-        },
-      });
+      const org = await resolveOrgForWebhook(
+        db,
+        data.organization,
+        expectedClientSlug,
+      );
+      if (!org) {
+        return { handled: false, action: "ignored_other_tenant" };
+      }
       const email =
         data.public_user_data.identifier ??
         `${data.public_user_data.user_id}@placeholder.local`;
@@ -133,26 +187,61 @@ export async function processClerkWebhookEvent(
           avatarUrl: data.public_user_data.image_url ?? null,
         },
       });
-      const role = mapClerkRoleToMemberRole(data.role);
-      const membership = await db.membership.upsert({
+      const existingMembership = await db.membership.findUnique({
         where: {
           organizationId_userId: { organizationId: org.id, userId: user.id },
         },
-        update: { role, isActive: true },
-        create: {
-          organizationId: org.id,
-          userId: user.id,
-          role,
-          isActive: true,
-        },
       });
+      const initialRole = resolveInitialMemberRole(
+        data.role,
+        data.public_metadata,
+      );
+      const metaClientId =
+        initialRole === "CLIENT_PORTAL"
+          ? extractPortalClientId(data.public_metadata)
+          : null;
+      const validClient = metaClientId
+        ? await db.client.findFirst({
+            where: { id: metaClientId, organizationId: org.id },
+            select: { id: true },
+          })
+        : null;
+      const resolvedClientId = validClient?.id ?? null;
+
+      const membership = existingMembership
+        ? await db.membership.update({
+            where: {
+              organizationId_userId: { organizationId: org.id, userId: user.id },
+            },
+            data: {
+              isActive: true,
+              ...(existingMembership.role === "CLIENT_PORTAL" &&
+              !existingMembership.clientId &&
+              resolvedClientId
+                ? { clientId: resolvedClientId }
+                : {}),
+            },
+          })
+        : await db.membership.create({
+            data: {
+              organizationId: org.id,
+              userId: user.id,
+              role: initialRole,
+              clientId: initialRole === "CLIENT_PORTAL" ? resolvedClientId : null,
+              isActive: true,
+            },
+          });
       await recordAuditLog(db, {
         organizationId: org.id,
         actorUserId: user.id,
         action: event.type,
         entityType: "Membership",
         entityId: membership.id,
-        after: { role, isActive: true },
+        after: {
+          role: membership.role,
+          clientId: membership.clientId ?? null,
+          isActive: true,
+        },
       });
       return { handled: true, action: event.type };
     }
@@ -165,7 +254,7 @@ export async function processClerkWebhookEvent(
       const user = await db.user.findUnique({
         where: { clerkUserId: data.public_user_data.user_id },
       });
-      if (org && user) {
+      if (org && (!expectedClientSlug || org.slug === expectedClientSlug) && user) {
         await db.membership.updateMany({
           where: { organizationId: org.id, userId: user.id },
           data: { isActive: false },
