@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: estrutura-empresarial-pg
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-estrutura}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-estrutura_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-estrutura_empresarial}
+    volumes:
+      - estrutura_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-estrutura} -d ${POSTGRES_DB:-estrutura_empresarial}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  estrutura_pgdata:
